@@ -1,0 +1,283 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+}
+
+enum SubjectCategory {
+  MANDATORY
+  MAJOR
+}
+
+enum QuestionOption {
+  A
+  B
+  C
+  D
+}
+
+enum DifficultyLevel {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum TestMode {
+  DAILY_SPRINT
+  TOPIC_PRACTICE
+  MOCK_DTM
+  MISTAKE_REVIEW
+}
+
+enum TestSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                   String           @id @default(cuid())
+  telegramId           BigInt           @unique
+  username             String?
+  firstName            String
+  lastName             String?
+  languageCode         String           @default("uz")
+  role                 UserRole         @default(USER)
+  subscriptionTier     SubscriptionTier @default(FREE)
+  proExpiresAt         DateTime?
+  isOnboarded          Boolean          @default(false)
+  targetUniversity     String?
+  targetFaculty        String?
+  targetScore          Float?
+  firstMajorSubjectId  String?
+  secondMajorSubjectId String?
+  currentStreak        Int              @default(0)
+  longestStreak        Int              @default(0)
+  lastActiveDate       DateTime?
+  totalXp              Int              @default(0)
+  dailyAiCount         Int              @default(0)
+  dailyAiResetAt       DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  firstMajorSubject  Subject?           @relation("FirstMajorSubject", fields: [firstMajorSubjectId], references: [id], onDelete: SetNull)
+  secondMajorSubject Subject?           @relation("SecondMajorSubject", fields: [secondMajorSubjectId], references: [id], onDelete: SetNull)
+  testSessions       TestSession[]
+  mistakeBank        MistakeBank[]
+  aiExplanations     AiExplanationLog[]
+  paymentRequests    PaymentRequest[]   @relation("UserPayments")
+  reviewedPayments   PaymentRequest[]   @relation("AdminReviewedPayments")
+
+  @@index([subscriptionTier, proExpiresAt])
+  @@index([totalXp])
+}
+
+model Subject {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  nameUz      String
+  nameRu      String?
+  description String?
+  icon        String?
+  category    SubjectCategory @default(MAJOR)
+  isActive    Boolean         @default(true)
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  topics           Topic[]
+  questions        Question[]
+  testSessions     TestSession[]
+  firstMajorUsers  User[]        @relation("FirstMajorSubject")
+  secondMajorUsers User[]        @relation("SecondMajorSubject")
+
+  @@index([category, isActive, sortOrder])
+}
+
+model Topic {
+  id        String   @id @default(cuid())
+  subjectId String
+  slug      String
+  titleUz   String
+  titleRu   String?
+  summary   String?  @db.Text
+  isProOnly Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subject      Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions    Question[]
+  testSessions TestSession[]
+
+  @@unique([subjectId, slug])
+  @@index([subjectId, isActive, sortOrder])
+}
+
+model Question {
+  id            String          @id @default(cuid())
+  subjectId     String
+  topicId       String?
+  text          String          @db.Text
+  imageUrl      String?
+  optionA       String          @db.Text
+  optionB       String          @db.Text
+  optionC       String          @db.Text
+  optionD       String          @db.Text
+  correctOption QuestionOption
+  explanation   String?         @db.Text
+  difficulty    DifficultyLevel @default(MEDIUM)
+  dtmYear       Int?
+  isProOnly     Boolean         @default(false)
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic          Topic?             @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  attempts       TestAttempt[]
+  mistakes       MistakeBank[]
+  aiExplanations AiExplanationLog[]
+
+  @@index([subjectId, topicId, isActive])
+  @@index([subjectId, isProOnly, isActive])
+}
+
+model TestSession {
+  id               String            @id @default(cuid())
+  userId           String
+  subjectId        String?
+  topicId          String?
+  mode             TestMode
+  status           TestSessionStatus @default(IN_PROGRESS)
+  totalQuestions   Int
+  correctCount     Int               @default(0)
+  wrongCount       Int               @default(0)
+  score            Float             @default(0)
+  xpEarned         Int               @default(0)
+  timeLimitSeconds Int?
+  durationSeconds  Int?
+  startedAt        DateTime          @default(now())
+  completedAt      DateTime?
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject  Subject?      @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  topic    Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  attempts TestAttempt[]
+
+  @@index([userId, mode, startedAt])
+  @@index([userId, status])
+}
+
+model TestAttempt {
+  id               String          @id @default(cuid())
+  sessionId        String
+  questionId       String
+  selectedOption   QuestionOption?
+  isCorrect        Boolean         @default(false)
+  timeSpentSeconds Int?
+  answeredAt       DateTime        @default(now())
+
+  session  TestSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionId])
+  @@index([questionId])
+}
+
+model MistakeBank {
+  id          String    @id @default(cuid())
+  userId      String
+  questionId  String
+  wrongCount  Int       @default(1)
+  isResolved  Boolean   @default(false)
+  lastWrongAt DateTime  @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId, isResolved, lastWrongAt])
+}
+
+model AiExplanationLog {
+  id             String          @id @default(cuid())
+  userId         String
+  questionId     String
+  selectedOption QuestionOption?
+  promptTokens   Int?
+  responseTokens Int?
+  explanation    String          @db.Text
+  model          String
+  createdAt      DateTime        @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([questionId])
+}
+
+model SubscriptionPlan {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  nameUz       String
+  description  String?
+  priceUzs     Int
+  durationDays Int
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  paymentRequests PaymentRequest[]
+
+  @@index([isActive, sortOrder])
+}
+
+model PaymentRequest {
+  id             String        @id @default(cuid())
+  userId         String
+  planId         String
+  amountUzs      Int
+  receiptFileId  String?
+  receiptUrl     String?
+  userNote       String?
+  status         PaymentStatus @default(PENDING)
+  adminMessageId Int?
+  reviewedById   String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user       User             @relation("UserPayments", fields: [userId], references: [id], onDelete: Cascade)
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  reviewedBy User?            @relation("AdminReviewedPayments", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
