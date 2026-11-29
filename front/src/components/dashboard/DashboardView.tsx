@@ -5,10 +5,13 @@ import {
   ChevronRight,
   Crown,
   Flame,
+  Send,
   ShieldCheck,
   Sparkles,
   Star,
+  Swords,
   Target,
+  X,
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -18,8 +21,8 @@ import { useApp } from '@/components/providers/AppProvider';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { api, ApiError } from '@/lib/api';
-import { triggerHaptic } from '@/lib/telegram';
-import type { SubjectItem, UserStats } from '@/types/api';
+import { shareDuelViaTelegram, triggerHaptic } from '@/lib/telegram';
+import type { CreateDuelResponse, SubjectItem, UserStats } from '@/types/api';
 
 export function DashboardView() {
   const { user } = useApp();
@@ -30,6 +33,12 @@ export function DashboardView() {
   const [loading, setLoading] = useState(true);
   const [startingSprint, setStartingSprint] = useState(false);
   const [sprintError, setSprintError] = useState<string | null>(null);
+
+  const [duelModalOpen, setDuelModalOpen] = useState(false);
+  const [duelSubjectSlug, setDuelSubjectSlug] = useState('mix');
+  const [creatingDuel, setCreatingDuel] = useState(false);
+  const [duelError, setDuelError] = useState<string | null>(null);
+  const [createdDuel, setCreatedDuel] = useState<CreateDuelResponse | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -74,6 +83,25 @@ export function DashboardView() {
       );
     } finally {
       setStartingSprint(false);
+    }
+  };
+
+  const handleCreateDuel = async () => {
+    setDuelError(null);
+    setCreatingDuel(true);
+    try {
+      const res = await api.duels.create(duelSubjectSlug);
+      triggerHaptic('success');
+      setCreatedDuel(res);
+    } catch (err) {
+      triggerHaptic('error');
+      setDuelError(
+        err instanceof ApiError
+          ? err.message
+          : 'Bellashuv yaratishda xatolik yuz berdi.'
+      );
+    } finally {
+      setCreatingDuel(false);
     }
   };
 
@@ -218,6 +246,40 @@ export function DashboardView() {
         </div>
       </section>
 
+      {/* Duel Card */}
+      <section className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/90 via-white to-cyan-50/70 p-4 shadow-sm dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-cyan-950/30">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3B5BFD] to-[#00D2FF] text-white shadow-sm">
+              <Swords className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="font-heading text-base font-bold text-slate-900 dark:text-white">
+                ⚔️ Do‘st bilan Bellashuv (Duel)
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Bir xil 10 ta DTM savolida do‘stingizni sinab ko‘ring — g‘olibga +50 XP!
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-3.5">
+          <Button
+            variant="outline"
+            fullWidth
+            onClick={() => {
+              setCreatedDuel(null);
+              setDuelError(null);
+              setDuelModalOpen(true);
+            }}
+            className="border-indigo-200 dark:border-indigo-800"
+          >
+            <Swords className="h-4 w-4 shrink-0 text-[#3B5BFD]" />
+            <span className="whitespace-nowrap">Bellashuv Boshlash</span>
+          </Button>
+        </div>
+      </section>
+
       {/* Quick Sections: Mistakes & PRO */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
@@ -353,6 +415,101 @@ export function DashboardView() {
           </div>
         )}
       </section>
+
+      {/* Duel Creation Modal */}
+      {duelModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-4 backdrop-blur-sm sm:items-center">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-2 font-heading text-lg font-bold text-slate-900 dark:text-white">
+                <Swords className="h-5 w-5 text-[#3B5BFD]" />
+                DTM Bellashuv
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDuelModalOpen(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                aria-label="Yopish"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {!createdDuel ? (
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label className="mb-1.5 block font-heading text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Bellashuv fanini tanlang
+                  </label>
+                  <select
+                    value={duelSubjectSlug}
+                    onChange={(e) => setDuelSubjectSlug(e.target.value)}
+                    className="min-h-[48px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-900 outline-none focus:border-[#3B5BFD] focus:ring-2 focus:ring-[#3B5BFD]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    <option value="mix">🎯 5 fan aralash (DTM)</option>
+                    {subjects.map((sub) => (
+                      <option key={sub.id} value={sub.slug}>
+                        {sub.icon ? `${sub.icon} ` : ''}
+                        {sub.nameUz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {duelError && (
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-300">
+                    {duelError}
+                  </div>
+                )}
+
+                <Button
+                  fullWidth
+                  isLoading={creatingDuel}
+                  onClick={handleCreateDuel}
+                >
+                  <Swords className="h-4 w-4 shrink-0" />
+                  <span>Bellashuv havolasini yaratish</span>
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <div className="rounded-2xl bg-emerald-50 p-4 text-center dark:bg-emerald-950/40">
+                  <p className="font-heading text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                    ✅ Bellashuv tayyor! ({createdDuel.duel.subjectTitle})
+                  </p>
+                  <p className="mt-1 tabular-nums text-xs text-emerald-700 dark:text-emerald-400">
+                    Kod: <span className="font-bold">{createdDuel.duel.code}</span>
+                  </p>
+                </div>
+
+                <Button
+                  fullWidth
+                  onClick={() =>
+                    shareDuelViaTelegram(
+                      createdDuel.shareUrl,
+                      createdDuel.duel.subjectTitle
+                    )
+                  }
+                >
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span>Telegram orqali do‘stga yuborish</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  fullWidth
+                  onClick={() => {
+                    setDuelModalOpen(false);
+                    router.push(`/duel/${createdDuel.duel.code}`);
+                  }}
+                >
+                  <span>Avval o‘zim yechishni boshlayman</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

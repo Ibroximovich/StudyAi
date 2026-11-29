@@ -1,7 +1,10 @@
 {
-  "/page": "app/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
   "/admin/page": "app/admin/page.js",
-  "/test/[sessionId]/page": "app/test/[sessionId]/page.js",
+  "/page": "app/page.js",
+  "/duel/[code]/page": "app/duel/[code]/page.js",
+  "/mistakes/page": "app/mistakes/page.js",
   "/subjects/[subjectId]/page": "app/subjects/[subjectId]/page.js",
-  "/pro/page": "app/pro/page.js"
+  "/pro/page": "app/pro/page.js",
+  "/test/[sessionId]/page": "app/test/[sessionId]/page.js"
 }

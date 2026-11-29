@@ -4,6 +4,9 @@ import type {
   AiQuota,
   BulkImportQuestionItem,
   BulkImportResponse,
+  CreateDuelResponse,
+  DuelHistoryItem,
+  GetDuelResponse,
   MistakeItem,
   OnboardingPayload,
   PaymentHistoryItem,
@@ -12,6 +15,8 @@ import type {
   StartTestResponse,
   SubjectItem,
   SubjectTopicsResponse,
+  SubmitDuelPayload,
+  SubmitDuelResponse,
   SubmitTestPayload,
   SubmitTestResponse,
   SubscriptionPlan,
@@ -154,5 +159,20 @@ export const api = {
         body: JSON.stringify({ planId }),
       }),
     getMyHistory: () => apiFetch<PaymentHistoryItem[]>('/payments/my'),
+  },
+  duels: {
+    create: (subjectSlug: string) =>
+      apiFetch<CreateDuelResponse>('/duels', {
+        method: 'POST',
+        body: JSON.stringify({ subjectSlug }),
+      }),
+    getByCode: (code: string) =>
+      apiFetch<GetDuelResponse>(`/duels/${encodeURIComponent(code)}`),
+    submit: (code: string, body: SubmitDuelPayload) =>
+      apiFetch<SubmitDuelResponse>(`/duels/${encodeURIComponent(code)}/submit`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    getMy: () => apiFetch<DuelHistoryItem[]>('/duels/my'),
   },
 };

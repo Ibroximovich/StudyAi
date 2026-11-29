@@ -86,6 +86,8 @@ model User {
   aiExplanations     AiExplanationLog[]
   paymentRequests    PaymentRequest[]   @relation("UserPayments")
   reviewedPayments   PaymentRequest[]   @relation("AdminReviewedPayments")
+  createdDuels       Duel[]             @relation("DuelCreator")
+  opponentDuels      Duel[]             @relation("DuelOpponent")
 
   @@index([subscriptionTier, proExpiresAt])
   @@index([totalXp])
@@ -280,4 +282,29 @@ model PaymentRequest {
 
   @@index([userId, status])
   @@index([status, createdAt])
+}
+
+model Duel {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  subjectSlug       String
+  subjectTitle      String
+  questionIds       String[]
+  creatorId         String
+  creatorScore      Int?
+  creatorTimeSec    Int?
+  creatorCompleted  Boolean  @default(false)
+  opponentId        String?
+  opponentScore     Int?
+  opponentTimeSec   Int?
+  opponentCompleted Boolean  @default(false)
+  status            String   @default("WAITING")
+  winnerId          String?
+  createdAt         DateTime @default(now())
+
+  creator  User  @relation("DuelCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  opponent User? @relation("DuelOpponent", fields: [opponentId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, createdAt])
+  @@index([opponentId, createdAt])
 }

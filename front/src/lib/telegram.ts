@@ -1,6 +1,7 @@
 export interface TelegramWebApp {
   initData: string;
   initDataUnsafe?: {
+    start_param?: string;
     user?: {
       id: number;
       first_name: string;
@@ -86,5 +87,19 @@ export function openTelegramBotChat(): void {
     tg.close();
   } else if (typeof window !== 'undefined') {
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+export function shareDuelViaTelegram(shareUrl: string, subjectTitle: string): void {
+  const text = `⚔️ Meni StudyAI da "${subjectTitle}" bo‘yicha 10 ta DTM savolida yengib ko‘r! G‘olibga +50 XP 🏆`;
+  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(
+    shareUrl
+  )}&text=${encodeURIComponent(text)}`;
+
+  const tg = getTelegramWebApp();
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink(telegramShareUrl);
+  } else if (typeof window !== 'undefined') {
+    window.open(telegramShareUrl, '_blank', 'noopener,noreferrer');
   }
 }

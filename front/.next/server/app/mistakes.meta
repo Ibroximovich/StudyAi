@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/mistakes/layout,_N_T_/mistakes/page,_N_T_/mistakes"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/65fcd331f5d882d434cef515681c823a1266dc2fe042f8852d0b88f63e79be72/$/mistakes",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/mistakes/page"
+    },
+    "isFallback": false
+  }
+}

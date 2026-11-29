@@ -30,6 +30,27 @@ bot.command('start', async (ctx) => {
     },
   });
 
+  const startPayload = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+  if (startPayload.startsWith('duel_')) {
+    const duelCode = startPayload.slice(5).trim().toUpperCase();
+    const duelUrl = `${env.WEBAPP_URL.replace(/\/+$/, '')}?startapp=duel_${duelCode}`;
+    const duelKeyboard = new InlineKeyboard().webApp(
+      '⚔️ Bellashuvni boshlash',
+      duelUrl
+    );
+
+    await ctx.reply(
+      `⚔️ *DTM Bellashuvga taklif!*\n\n` +
+        `Salom, ${from.first_name}! Do‘stingiz sizni 10 ta DTM savoli bo‘yicha bellashuvga chorladi.\n` +
+        `G‘olibga *+50 XP* beriladi! Boshlash uchun tugmani bosing:`,
+      {
+        parse_mode: 'Markdown',
+        reply_markup: duelKeyboard,
+      }
+    );
+    return;
+  }
+
   const keyboard = new InlineKeyboard().webApp(
     '🚀 StudyAI ni ochish',
     env.WEBAPP_URL

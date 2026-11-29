@@ -285,3 +285,102 @@ export interface BulkImportResponse {
   importedCount: number;
   createdTopicsCount: number;
 }
+
+export type DuelStatus = 'WAITING' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface DuelParticipant {
+  id: string;
+  firstName: string;
+  lastName?: string | null;
+  username: string | null;
+}
+
+export interface DuelQuestion extends TestQuestion {
+  correctOption?: QuestionOption;
+  explanation?: string | null;
+}
+
+export interface CreateDuelResponse {
+  duel: {
+    id: string;
+    code: string;
+    subjectSlug: string;
+    subjectTitle: string;
+    status: DuelStatus;
+    createdAt: string;
+  };
+  questions: TestQuestion[];
+  shareUrl: string;
+}
+
+export interface GetDuelResponse {
+  duel: {
+    id: string;
+    code: string;
+    subjectSlug: string;
+    subjectTitle: string;
+    totalQuestions: number;
+    status: DuelStatus;
+    winnerId: string | null;
+    createdAt: string;
+    isCreator: boolean;
+    creator: DuelParticipant;
+    creatorScore: number | null;
+    creatorTimeSec: number | null;
+    creatorCompleted: boolean;
+    opponent: DuelParticipant | null;
+    opponentScore: number | null;
+    opponentTimeSec: number | null;
+    opponentCompleted: boolean;
+  };
+  questions: DuelQuestion[];
+  shareUrl: string;
+}
+
+export interface SubmitDuelPayload {
+  answers: Array<{
+    questionId: string;
+    selectedOption: QuestionOption | null;
+  }>;
+  timeSec: number;
+}
+
+export interface SubmitDuelResponse {
+  duel: {
+    id: string;
+    code: string;
+    subjectTitle: string;
+    totalQuestions: number;
+    status: DuelStatus;
+    winnerId: string | null;
+    creatorScore: number | null;
+    creatorTimeSec: number | null;
+    creatorCompleted: boolean;
+    opponentScore: number | null;
+    opponentTimeSec: number | null;
+    opponentCompleted: boolean;
+  };
+  yourScore: number;
+  xpAwarded: number;
+  results: TestResultItem[];
+}
+
+export interface DuelHistoryItem {
+  id: string;
+  code: string;
+  subjectSlug: string;
+  subjectTitle: string;
+  status: DuelStatus;
+  winnerId: string | null;
+  creatorId: string;
+  creatorScore: number | null;
+  creatorTimeSec: number | null;
+  creatorCompleted: boolean;
+  opponentId: string | null;
+  opponentScore: number | null;
+  opponentTimeSec: number | null;
+  opponentCompleted: boolean;
+  createdAt: string;
+  creator: DuelParticipant;
+  opponent: DuelParticipant | null;
+}
